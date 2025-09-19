@@ -1,0 +1,8 @@
+ai-test-generator
+ ├── agent.py             # Implementação do agente
+ ├── test_generator.py    # Funções auxiliares para geração dos testes
+ ├── requirements.txt     # Dependências
+ ├── README.md            # Documentação
+ └── examples/
+      ├── sample_code.py  # Exemplo de código Python de entrada
+      └── test_sample_code.py  # Exemplo de saída gerada
