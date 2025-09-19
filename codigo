@@ -1,0 +1,73 @@
+import sys
+from pathlib import Path
+from langchain.chat_models import AzureChatOpenAI
+from langchain.prompts import PromptTemplate
+from langchain.chains import LLMChain
+
+def generate_tests(input_file: str, output_file: str):
+    code = Path(input_file).read_text(encoding="utf-8")
+
+    llm = AzureChatOpenAI(
+        deployment_name="gpt-4", 
+        temperature=0.2
+    )
+
+    template = """Você é um agente que gera testes unitários em Python.
+    Receba o seguinte código Python e produza um arquivo `pytest` puro.
+    O arquivo deve conter:
+    - `import pytest` na primeira linha
+    - funções `def test_*` para casos de sucesso e falha.
+
+    Código de entrada:
+    {code}
+
+    Gere somente o código do arquivo de teste, sem explicações.
+    """
+
+    prompt = PromptTemplate(
+        input_variables=["code"],
+        template=template
+    )
+
+    chain = LLMChain(llm=llm, prompt=prompt)
+
+
+    tests = chain.run(code=code)
+
+    Path(output_file).write_text(tests.strip(), encoding="utf-8")
+    print(f"✅ Arquivo de testes gerado em {output_file}")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        print("Uso: python agent.py <arquivo_python>")
+        sys.exit(1)
+
+    input_path = sys.argv[1]
+    output_path = "test_" + Path(input_path).name
+    generate_tests(input_path, output_path)
+
+
+def soma(a, b):
+    return a + b
+
+def divide(a, b):
+    if b == 0:
+        raise ValueError("Divisão por zero não permitida.")
+    return a / b
+
+
+import pytest
+from sample_code import soma, divide
+
+def test_soma_sucesso():
+    assert soma(2, 3) == 5
+    assert soma(-1, 1) == 0
+
+def test_divide_sucesso():
+    assert divide(10, 2) == 5
+    assert divide(9, 3) == 3
+
+def test_divide_zero():
+    with pytest.raises(ValueError, match="Divisão por zero não permitida."):
+        divide(10, 0)
